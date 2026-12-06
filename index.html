@@ -31,7 +31,7 @@ footer{text-align:center;color:#8095a2;font-size:11px;padding:18px}
 <main>
 <section id="home" class="tab">
 <div class="card"><h2>おはつの記録</h2><div class="grid"><div><div class="muted">通院記録</div><div class="stat" id="visitCount">0件</div></div><div><div class="muted">医療費合計</div><div class="stat" id="totalHome">¥0</div></div></div></div>
-<div class="card"><h3>写真読み取りについて</h3><p class="muted">領収書・検査表の写真を選ぶと、日本語OCRで文字を読み取り、入力欄に候補を反映します。読み取り結果は必ず確認・修正してから保存してください。</p><p class="muted">初回はOCRエンジンと日本語データの読み込みに時間がかかります。写真データはこのiPhoneのブラウザ内で処理・保存します。OCRエンジンの読み込みにはインターネット接続が必要です。</p><p class="muted">記録はこのブラウザ内に保存されます。定期的にバックアップしてください。</p></div>
+<div class="card"><h3>写真読み取りについて</h3><p class="muted">領収書・検査表の写真を拡大・補正して日本語OCRで読み取ります。病院名や診療内容は誤認識することがあるため、原本を見て必ず確認・修正してください。</p><p class="muted">初回はOCRエンジンと日本語データの読み込みに時間がかかります。写真データはこのiPhoneのブラウザ内で処理・保存します。OCRエンジンの読み込みにはインターネット接続が必要です。</p><p class="muted">記録はこのブラウザ内に保存されます。定期的にバックアップしてください。</p></div>
 </section>
 <section id="visits" class="tab hidden">
 <div class="card"><h2>通院・医療費を登録</h2>
@@ -109,15 +109,37 @@ function parseHospital(t){
  const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean);
  return lines.find(x=>/動物病院|動物医療|クリニック|センター|医院|病院/.test(x)&&x.length<45)||'';
 }
+async function makeOcrImage(file){
+ // iPhoneで撮影した小さな文字を読みやすくするため、2倍に拡大して白黒・コントラストを調整
+ const url=await readFile(file);
+ const img=new Image();
+ await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+ const scale=Math.min(2.5,Math.max(2,2400/Math.max(img.naturalWidth,img.naturalHeight)));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ const data=ctx.getImageData(0,0,canvas.width,canvas.height);
+ for(let i=0;i<data.data.length;i+=4){
+  const gray=0.299*data.data[i]+0.587*data.data[i+1]+0.114*data.data[i+2];
+  const adjusted=Math.max(0,Math.min(255,(gray-128)*1.35+128));
+  data.data[i]=data.data[i+1]=data.data[i+2]=adjusted;
+ }
+ ctx.putImageData(data,0,0);
+ return canvas;
+}
 async function runOCR(inputId,previewId,statusId,textId,kind){
  const f=$(inputId).files[0];if(!f)return;
  const status=$(statusId),preview=$(previewId);
  try{
   preview.src=await readFile(f);preview.hidden=false;
-  status.textContent='写真を準備しています…';
+  status.textContent='写真を読み取りやすく調整しています…';
   const worker=await getWorker(status);
-  status.textContent='文字を読み取り中…';
-  const result=await worker.recognize(f);
+  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  const prepared=await makeOcrImage(f);
+  status.textContent='日本語の文字を読み取り中…';
+  const result=await worker.recognize(prepared);
   const text=result.data.text||'';
   $(textId).value=text;
   if(!text.trim()){status.textContent='文字を読み取れませんでした。明るく撮影し直して試してね。';return;}
