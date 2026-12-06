@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5fb">
+<title>おはつの健康手帳</title>
+<style>
+:root{--blue:#dceef8;--ink:#294052;--line:#dce7ed;--accent:#4c91b8}
+*{box-sizing:border-box}body{margin:0;background:#f3f8fb;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif}
+header{background:linear-gradient(135deg,#e8f5fb,#cfe6f3);padding:24px 16px;text-align:center}h1{font-size:22px;margin:0 0 5px}header p{margin:0;font-size:13px}
+nav{display:flex;gap:6px;overflow:auto;padding:9px;background:white;position:sticky;top:0}nav button{border:0;border-radius:20px;padding:10px 13px;background:#edf4f8;color:var(--ink);white-space:nowrap}nav button.active,.primary{background:var(--accent);color:white}
+main{max-width:700px;margin:auto;padding:13px}.tab.hidden{display:none}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 12px}label{display:block;font-size:13px;margin:10px 0 5px;color:#587080}
+input,textarea{width:100%;padding:11px;border:1px solid #cbdbe4;border-radius:9px;font:inherit;font-size:16px}textarea{min-height:70px}
+button{font:inherit}.primary,.secondary,.danger{border:0;border-radius:10px;padding:11px 14px;margin-top:10px}.secondary{background:#edf4f8;color:var(--ink)}.danger{background:#fff1f1;color:#a34b4b}
+.stat{font-size:26px;font-weight:bold;color:#3d7fa4}.muted,small{font-size:12px;color:#718794}.item{border-top:1px solid var(--line);padding:12px 0}.item strong{display:block}.photo{max-width:100%;max-height:220px;display:block;margin-top:8px;border-radius:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+</style></head>
+<body>
+<header><h1>🐾 おはつの健康手帳</h1><p>通院・医療費・血液検査をひとつに記録</p></header>
+<nav><button class="active" data-tab="home">ホーム</button><button data-tab="visits">通院・医療費</button><button data-tab="labs">血液検査</button><button data-tab="summary">医療費集計</button><button data-tab="backup">バックアップ</button></nav>
+<main>
+<section id="home" class="tab"><div class="card"><h2>おはつの記録</h2><div class="grid"><div><small>通院記録</small><div class="stat" id="visitCount">0件</div></div><div><small>医療費合計</small><div class="stat" id="totalHome">¥0</div></div></div></div><div class="card"><b>使い方</b><p class="muted">通院・医療費から診療内容と金額を、血液検査から検査項目と数値を登録できます。記録はこのブラウザ内に保存されます。定期的にバックアップしてください。</p></div></section>
+<section id="visits" class="tab hidden"><div class="card"><h2>通院・医療費を登録</h2><form id="visitForm"><div class="grid"><div><label>受診日</label><input type="date" id="vDate" required></div><div><label>病院名</label><input id="vHospital" required placeholder="病院名"></div></div><label>診療内容・明細</label><textarea id="vDetails"></textarea><label>支払金額（税込・円）</label><input type="number" id="vCost" min="0" required><label>領収書・明細書の写真</label><input type="file" id="vPhoto" accept="image/*"><label>メモ</label><textarea id="vMemo"></textarea><button class="primary">通院記録を保存</button></form></div><div class="card"><h2>通院履歴</h2><div id="visitList" class="muted">まだ記録はありません。</div></div></section>
+<section id="labs" class="tab hidden"><div class="card"><h2>血液検査を登録</h2><form id="labForm"><div class="grid"><div><label>検査日</label><input type="date" id="lDate" required></div><div><label>病院名</label><input id="lHospital" required></div></div><div class="grid"><div><label>検査項目</label><input id="lItem" required placeholder="例：ALT"></div><div><label>検査結果</label><input type="number" step="any" id="lValue" required></div></div><div class="grid"><div><label>基準範囲 下限</label><input type="number" step="any" id="lLow"></div><div><label>基準範囲 上限</label><input type="number" step="any" id="lHigh"></div></div><label>単位</label><input id="lUnit" placeholder="例：U/L"><label>検査用紙の写真</label><input type="file" id="lPhoto" accept="image/*"><button class="primary">検査結果を保存</button></form></div><div class="card"><h2>検査履歴</h2><div id="labList" class="muted">まだ記録はありません。</div></div></section>
+<section id="summary" class="tab hidden"><div class="card"><h2>医療費集計</h2><div class="stat" id="totalAll">¥0</div><p class="muted">登録済み通院記録の合計</p><div id="hospitalTotals"></div></div></section>
+<section id="backup" class="tab hidden"><div class="card"><h2>バックアップ・復元</h2><p class="muted">JSONファイルに書き出して「ファイル」などに保存してください。</p><button class="primary" id="exportBtn">バックアップを書き出す</button><label>バックアップから復元</label><input type="file" id="importFile" accept=".json,application/json"><p class="muted">復元した記録は現在の記録に追加されます。</p><button class="danger" id="clearBtn">すべての記録を削除</button></div></section>
+</main><script>
+const DB='ohatsuHealthBook',STORE='records';let db;
+const req=indexedDB.open(DB,1);req.onupgradeneeded=e=>e.target.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});req.onsuccess=e=>{db=e.target.result;refresh()};req.onerror=()=>alert('保存機能を開けません。Safariで開き直してください。');
+const all=()=>new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const add=x=>new Promise((ok,no)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).add(x);t.oncomplete=ok;t.onerror=()=>no(t.error)});
+const del=id=>new Promise(ok=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(+id);t.oncomplete=ok});
+const file=f=>new Promise(ok=>{if(!f)return ok('');let r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));refresh()});
+const today=new Date().toLocaleDateString('sv-SE');vDate.value=today;lDate.value=today;
+visitForm.onsubmit=async e=>{e.preventDefault();await add({type:'visit',date:vDate.value,hospital:vHospital.value,details:vDetails.value,cost:+vCost.value,photo:await file(vPhoto.files[0]),memo:vMemo.value});e.target.reset();vDate.value=today;refresh();alert('通院記録を保存しました')};
+labForm.onsubmit=async e=>{e.preventDefault();await add({type:'lab',date:lDate.value,hospital:lHospital.value,item:lItem.value,value:+lValue.value,low:lLow.value===''?null:+lLow.value,high:lHigh.value===''?null:+lHigh.value,unit:lUnit.value,photo:await file(lPhoto.files[0])});e.target.reset();lDate.value=today;refresh();alert('検査結果を保存しました')};
+async function refresh(){if(!db)return;let a=await all(),v=a.filter(x=>x.type==='visit'),l=a.filter(x=>x.type==='lab'),sum=v.reduce((s,x)=>s+(+x.cost||0),0);visitCount.textContent=v.length+'件';totalHome.textContent=totalAll.textContent=yen(sum);
+visitList.innerHTML=v.length?v.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital)}</strong>${esc(x.details)}<p>${yen(x.cost)}</p>${esc(x.memo)}${x.photo?`<img class="photo" src="${x.photo}">`:''}<button class="danger" onclick="removeRec(${x.id})">削除</button></div>`).join(''):'まだ記録はありません。';
+labList.innerHTML=l.length?l.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital)}</strong>${esc(x.item)}：${esc(x.value)} ${esc(x.unit)}<small> 基準範囲 ${x.low??'—'}～${x.high??'—'}</small>${x.photo?`<img class="photo" src="${x.photo}">`:''}<button class="danger" onclick="removeRec(${x.id})">削除</button></div>`).join(''):'まだ記録はありません。';
+let h={};v.forEach(x=>h[x.hospital]=(h[x.hospital]||0)+(+x.cost||0));hospitalTotals.innerHTML=Object.entries(h).map(([k,n])=>`<div class="item"><b>${esc(k)}</b> ${yen(n)}</div>`).join('')||'<p class="muted">まだ記録はありません。</p>'}
+window.removeRec=async id=>{if(confirm('この記録を削除しますか？')){await del(id);refresh()}};
+exportBtn.onclick=async()=>{let blob=new Blob([JSON.stringify({app:'おはつの健康手帳',records:await all()})],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='ohatsu-healthbook-backup.json';a.click();URL.revokeObjectURL(u)};
+importFile.onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());for(let x of d.records||[]){delete x.id;await add(x)}refresh();alert('復元しました')}catch{alert('ファイルを読み込めませんでした')}e.target.value=''};
+clearBtn.onclick=()=>{if(confirm('すべての記録を削除します。よろしいですか？')){let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).clear();t.oncomplete=refresh}};
+</script></body></html>
