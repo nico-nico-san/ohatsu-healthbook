@@ -45,8 +45,8 @@ footer{text-align:center;color:#8095a2;font-size:11px;padding:18px}
 <img id="vPreview" class="photo" hidden>
 <div id="vStatus" class="status">写真を選ぶと文字の読み取りを始めます。</div>
 <button class="secondary" type="button" id="vOcrAgain">もう一度読み取る</button>
-<label>読み取った文字（必要なら修正）</label><textarea id="vOcrText" placeholder="写真から読み取った文字がここに表示されます"></textarea>
-<label>診療内容・明細</label><textarea id="vDetails" placeholder="読み取った内容を確認してね"></textarea>
+<p class="muted">OCRでは日付・合計金額だけを候補として読み取ります。病院名と診療内容・明細は、文字化け防止のため自動入力しません。領収書を見ながら入力してください。</p>
+<label>診療内容・明細（手入力）</label><textarea id="vDetails" placeholder="領収書を見ながら入力してね"></textarea>
 <div class="grid"><div><label>保険適用前の診療費（円）</label><input type="number" id="vGross" min="0" step="1" placeholder="例：10000" required></div><div><label>保険会社の負担額（円）</label><input type="number" id="vInsurer" min="0" step="1" value="0" required></div></div>
 <div class="grid"><div><label>窓口で実際に支払った額（円）</label><input type="number" id="vPaid" min="0" step="1" placeholder="例：3000" required></div><div><label>メモ</label><input id="vMemo" placeholder="体調・先生の説明など"></div></div>
 <p class="muted">保険未加入・保険対象外の場合は、診療費と窓口支払額を同じ金額にして、保険会社負担額は0円にしてください。</p>
@@ -138,13 +138,12 @@ async function runOCR(inputId,previewId,statusId,textId,kind){
   const processed=await preprocessForOCR(f);
   const result=await worker.recognize(processed);
   const text=result.data.text||'';
-  $(textId).value=text;
+  if(kind==='lab')$(textId).value=text;
   if(!text.trim()){status.textContent='文字を読み取れませんでした。明るく撮影し直して試してね。';return;}
   if(kind==='visit'){
-   const d=parseDate(text),h=parseHospital(text),cost=parseTotal(text);
-   if(d)$('vDate').value=d;if(h)$('vHospital').value=h;if(cost!==null){$('vGross').value=cost;$('vInsurer').value=0;$('vPaid').value=cost;}
-   $('vDetails').value=text.trim();
-   status.textContent='読み取り完了。日付・病院名・合計金額の候補を入力しました。必ず原本と照合してね。';
+   const d=parseDate(text),cost=parseTotal(text);
+   if(d)$('vDate').value=d;if(cost!==null){$('vGross').value=cost;$('vInsurer').value=0;$('vPaid').value=cost;}
+   status.textContent='読み取り完了。日付・合計金額だけ候補を入力しました。病院名と診療内容は領収書を見て手入力してください。金額も必ず原本と照合してね。';
   }else{
    const d=parseDate(text),h=parseHospital(text);
    if(d)$('lDate').value=d;if(h)$('lHospital').value=h;
@@ -158,7 +157,7 @@ $('vPhoto').onchange=()=>runOCR('vPhoto','vPreview','vStatus','vOcrText','visit'
 $('lPhoto').onchange=()=>runOCR('lPhoto','lPreview','lStatus','lOcrText','lab');
 $('vOcrAgain').onclick=()=>runOCR('vPhoto','vPreview','vStatus','vOcrText','visit');
 $('lOcrAgain').onclick=()=>runOCR('lPhoto','lPreview','lStatus','lOcrText','lab');
-$('visitForm').onsubmit=async e=>{e.preventDefault();const gross=Number($('vGross').value),insurer=Number($('vInsurer').value),paid=Number($('vPaid').value);if(insurer+paid!==gross){if(!confirm('診療費合計と「保険会社負担額＋窓口支払額」が一致していません。この金額のまま保存しますか？'))return;}const photo=await readFile($('vPhoto').files[0]);await add({type:'visit',date:$('vDate').value,hospital:$('vHospital').value,details:$('vDetails').value,cost:paid,gross,insurerPaid:insurer,paid,photo,memo:$('vMemo').value,ocrText:$('vOcrText').value});e.target.reset();$('vDate').value=new Date().toISOString().slice(0,10);$('vPreview').hidden=true;$('vStatus').textContent='写真を選ぶと文字の読み取りを始めます。';refresh();alert('通院記録を保存しました');};
+$('visitForm').onsubmit=async e=>{e.preventDefault();const gross=Number($('vGross').value),insurer=Number($('vInsurer').value),paid=Number($('vPaid').value);if(insurer+paid!==gross){if(!confirm('診療費合計と「保険会社負担額＋窓口支払額」が一致していません。この金額のまま保存しますか？'))return;}const photo=await readFile($('vPhoto').files[0]);await add({type:'visit',date:$('vDate').value,hospital:$('vHospital').value,details:$('vDetails').value,cost:paid,gross,insurerPaid:insurer,paid,photo,memo:$('vMemo').value,ocrText:''});e.target.reset();$('vDate').value=new Date().toISOString().slice(0,10);$('vPreview').hidden=true;$('vStatus').textContent='写真を選ぶと文字の読み取りを始めます。';refresh();alert('通院記録を保存しました');};
 $('labForm').onsubmit=async e=>{e.preventDefault();const photo=await readFile($('lPhoto').files[0]);await add({type:'lab',date:$('lDate').value,hospital:$('lHospital').value,item:$('lItem').value,value:Number($('lValue').value),low:$('lLow').value===''?null:Number($('lLow').value),high:$('lHigh').value===''?null:Number($('lHigh').value),unit:$('lUnit').value,photo,ocrText:$('lOcrText').value});e.target.reset();$('lDate').value=new Date().toISOString().slice(0,10);$('lPreview').hidden=true;$('lStatus').textContent='写真を選ぶと文字の読み取りを始めます。';refresh();alert('検査結果を保存しました');};
 $('weightForm').onsubmit=async e=>{e.preventDefault();await add({type:'weight',date:$('wDate').value,kg:Number($('wKg').value)});$('wKg').value='';refresh();alert('体重を保存しました');};
 async function saveProfile(key,fileInput,previewId){const f=$(fileInput).files[0];if(!f){alert('先に写真を選んでね');return;}const photo=await readFile(f);const records=await all();const old=records.find(x=>x.type==='profile'&&x.key===key);const item={type:'profile',key,photo};if(old){item.id=old.id;await put(item);}else await add(item);$(previewId).src=photo;alert('写真を保存しました');}
