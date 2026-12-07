@@ -57,7 +57,9 @@ footer{text-align:center;color:#8095a2;font-size:11px;padding:18px}
 <div class="card"><h2>血液検査を登録</h2><form id="labForm">
 <div class="grid"><div><label>検査日</label><input type="date" id="lDate" required></div><div><label>病院名</label><input id="lHospital" required></div></div>
 <label>検査結果用紙の写真</label><input type="file" id="lPhoto" accept="image/*" capture="environment">
-<img id="lPreview" class="photo" hidden><div id="lStatus" class="status">写真を選ぶと文字の読み取りを始めます。</div>
+<img id="lPreview" class="photo" hidden><div id="lStatus" class="status">写真を選ぶと文字の読み取りを始めます。</div><label>領収書の読み取り結果（確認用）</label>
+
+<textarea id="vOcrText" rows="8" placeholder="読み取った文字がここに表示されます"></textarea>
 <button class="secondary" type="button" id="lOcrAgain">もう一度読み取る</button>
 <label>読み取った文字（検査項目・数値・基準範囲）</label><textarea id="lOcrText" rows="8" placeholder="検査表の文字がここに表示されます"></textarea>
 <p class="muted">検査表は病院ごとに書式が異なるため、読み取った文字を確認してから、下の項目に入力してください。</p>
@@ -150,7 +152,7 @@ async function runOCR(inputId,previewId,statusId,textId,kind){
   status.textContent='文字を読み取り中…';
   const processed=await preprocessForOCR(f);
   const result=await worker.recognize(processed);
-  const text=result.data.text||'';
+  const text=result.data.text||'';if(kind==='visit')$('vOcrText').value=text;
   if(kind==='lab')$(textId).value=text;
   if(!text.trim()){status.textContent='文字を読み取れませんでした。明るく撮影し直して試してね。';return;}
   if(kind==='visit'){
