@@ -1,64 +1,127 @@
 <!doctype html>
+
 <html lang="ja">
+
 <head>
+
 <meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
 <meta name="theme-color" content="#eaf5fb">
+
 <title>おはつの健康手帳</title>
+
 <style>
+
 :root{--ink:#294052;--muted:#6e8492;--line:#dce8ef;--blue:#4c91b8;--pale:#eaf5fb;--white:#fff;--red:#b84e55}*{box-sizing:border-box}body{margin:0;background:#f4f8fb;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;font-size:15px}header{padding:20px 16px 14px;background:var(--pale);text-align:center}header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:12px}nav{display:flex;gap:7px;padding:10px;overflow-x:auto;background:white;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:20px;padding:9px 13px;font-size:13px}nav button.active{background:var(--blue);color:white;border-color:var(--blue)}main{max-width:760px;margin:auto;padding:12px}.tab.hidden{display:none}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:0 0 13px;box-shadow:0 2px 8px #2940520a}.card h2{font-size:18px;margin:0 0 13px}.card h3{font-size:15px;margin:0 0 10px}.muted,.hint{color:var(--muted);font-size:12px;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{font-size:23px;font-weight:700;margin-top:4px}.field{margin:10px 0}label{display:block;font-size:13px;font-weight:600;margin:0 0 5px}input,select,textarea{width:100%;min-width:0;border:1px solid #cbdbe5;border-radius:9px;padding:11px;background:white;color:var(--ink);font:inherit}input[type=file]{padding:8px}textarea{min-height:75px;resize:vertical}button{cursor:pointer}button.primary,.primary{border:0;background:var(--blue);color:white;border-radius:10px;padding:12px 16px;font-weight:600}button.secondary{border:1px solid var(--line);background:#f5f9fb;color:var(--ink);border-radius:9px;padding:10px 13px}button.danger{border:1px solid #efc8cb;background:#fff7f7;color:var(--red);border-radius:9px;padding:7px 10px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.photo{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:10px;margin:9px 0;background:#f2f6f8}.profile-photo{width:100%;max-height:250px;object-fit:cover;border-radius:12px;margin-bottom:12px}.detail-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 54px 36px;gap:6px;align-items:center;margin:8px 0}.detail-row input,.detail-row select{padding:9px 7px;font-size:13px}.detail-row button{padding:9px 4px;border-radius:8px;border:1px solid var(--line);background:#f5f9fb;color:var(--ink)}.item{border-top:1px solid var(--line);padding:12px 0;line-height:1.55;overflow-wrap:anywhere}.item:first-child{border-top:0}.item strong{display:block}.item small{color:var(--muted)}.item img{max-width:100%;max-height:250px;object-fit:contain;display:block;margin-top:8px;border-radius:8px}.summary-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #edf2f5}.summary-line span:last-child{font-weight:600;font-variant-numeric:tabular-nums}canvas{width:100%;height:230px;display:block}.pill{display:inline-block;background:#edf6fa;border-radius:20px;padding:4px 9px;margin:3px;font-size:12px}.empty{color:var(--muted);font-size:13px;padding:10px 0}footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}.note{background:#f2f8fb;padding:10px;border-radius:9px;font-size:12px;color:var(--muted);line-height:1.6}@media(max-width:420px){.detail-row{grid-template-columns:minmax(0,1fr) 82px 48px 32px;gap:4px}.detail-row input,.detail-row select{font-size:12px;padding:8px 5px}.grid{gap:8px}}
+
 </style>
+
 </head>
+
 <body>
+
 <header><h1>🐾 おはつの健康手帳</h1><p>おはつの通院・体重・健康記録</p></header>
+
 <nav id="nav"><button class="active" data-tab="home">ホーム</button><button data-tab="profile">プロフィール</button><button data-tab="visits">通院・医療費</button><button data-tab="weight">体重</button><button data-tab="labs">血液検査</button><button data-tab="summary">医療費集計</button><button data-tab="backup">バックアップ</button></nav>
+
 <main>
+
 <section id="home" class="tab"><div class="card"><img id="homeCover" class="profile-photo" hidden alt="おはつの写真"><h2>おはつの記録</h2><div class="grid"><div><div class="muted">通院記録</div><div class="stat" id="visitCount">0件</div></div><div><div class="muted">窓口支払合計</div><div class="stat" id="totalHome">¥0</div></div></div></div><div class="card"><h3>この手帳について</h3><p class="hint">記録はこのブラウザ内に保存されます。Safariの履歴やWebサイトデータを消すと記録が消える場合があります。定期的にバックアップを保存してください。</p></div></section>
+
 <section id="profile" class="tab hidden"><div class="card"><h2>おはつのプロフィール</h2><div class="field"><label>名前</label><input id="pName" value="おはつ"></div><div class="grid"><div class="field"><label>誕生日</label><input id="pBirthday" type="date" value="2026-07-22"></div><div class="field"><label>性別</label><select id="pSex"><option value="男の子">男の子</option><option value="女の子">女の子</option><option value="不明">不明</option></select></div></div><div class="field"><label>プロフィール写真</label><input id="pPhoto" type="file" accept="image/*"><img id="pPreview" class="photo" hidden></div><div class="field"><label>メモ</label><textarea id="pMemo" placeholder="性格・好きなことなど"></textarea></div><button class="primary" id="saveProfile">プロフィールを保存</button></div></section>
+
 <section id="visits" class="tab hidden"><div class="card"><h2>通院・医療費を登録</h2><form id="visitForm"><div class="grid"><div class="field"><label>受診日</label><input id="vDate" type="date" required></div><div class="field"><label>病院名</label><input id="vHospital" placeholder="動物病院名" required></div></div><div class="field"><label>領収書・明細書の写真（任意）</label><input id="vPhoto" type="file" accept="image/*"><img id="vPreview" class="photo" hidden></div><div class="field"><label>診療明細</label><div id="detailRows"></div><button type="button" class="secondary" id="addDetail">＋ 明細を追加</button><p class="hint">項目を選び、金額を入力してください。「その他」を選んだ場合は内容も入力できます。</p></div><div class="grid"><div class="field"><label>診療費総額（円・保険適用前）</label><input id="vGross" type="number" min="0" step="1" placeholder="明細合計から自動計算"></div><div class="field"><label>保険会社負担額（円）</label><input id="vInsurer" type="number" min="0" step="1" value="0"></div></div><div class="field"><label>窓口支払額（円）</label><input id="vPaid" type="number" min="0" step="1" placeholder="総額－保険負担"></div><div class="field"><label>メモ</label><textarea id="vMemo" placeholder="診察内容・薬など"></textarea></div><button class="primary" type="submit">通院記録を保存</button></form></div><div class="card"><h2>通院履歴</h2><div id="visitList" class="empty">まだ記録はありません。</div></div></section>
+
 <section id="weight" class="tab hidden"><div class="card"><h2>体重を記録</h2><form id="weightForm"><div class="grid"><div class="field"><label>測定日</label><input id="wDate" type="date" required></div><div class="field"><label>体重（kg）</label><input id="wKg" type="number" min="0.01" step="0.01" placeholder="例：2.45" required></div></div><button class="primary" type="submit">体重を保存</button></form></div><div class="card"><h2>体重の推移</h2><canvas id="weightChart" width="700" height="300"></canvas><div id="weightList"></div></div></section>
+
 <section id="labs" class="tab hidden"><div class="card"><h2>血液検査の結果を保存</h2><form id="labForm"><div class="grid"><div class="field"><label>検査日</label><input id="lDate" type="date" required></div><div class="field"><label>病院名</label><input id="lHospital" placeholder="動物病院名"></div></div><div class="field"><label>検査結果の画像</label><input id="lPhoto" type="file" accept="image/*" required><img id="lPreview" class="photo" hidden></div><div class="field"><label>メモ（任意）</label><textarea id="lMemo" placeholder="気になる点など"></textarea></div><button class="primary" type="submit">検査画像を保存</button></form><p class="hint">検査項目や数値の入力は不要です。検査結果の用紙を撮影して、そのまま保存します。</p></div><div class="card"><h2>検査結果の履歴</h2><div id="labList" class="empty">まだ記録はありません。</div></div></section>
+
 <section id="summary" class="tab hidden"><div class="card"><h2>医療費集計</h2><div class="grid"><div class="field"><label>年</label><select id="summaryYear"></select></div><div class="field"><label>月</label><select id="summaryMonth"><option value="all">年間合計</option></select></div></div><div id="summaryTotals"></div></div><div class="card"><h3>病院別</h3><div id="hospitalSummary"></div></div><div class="card"><h3>診療項目別</h3><div id="itemSummary"></div></div></section>
+
 <section id="backup" class="tab hidden"><div class="card"><h2>バックアップ</h2><p class="hint">記録と写真をJSONファイルに書き出します。大切な記録なので、定期的にiPhoneの「ファイル」などに保存してください。</p><div class="actions"><button class="primary" id="exportBtn">バックアップを書き出す</button></div><div class="field"><label>バックアップから復元</label><input id="importFile" type="file" accept="application/json,.json"><p class="hint">復元は現在の記録に追加します。同じ記録が重複する場合があります。</p></div></div></section>
+
 </main><footer>おはつの健康手帳</footer>
+
 <script>
+
 'use strict';
+
 const DB_NAME='ohatsuHealthBookNew',STORE='records',DB_VERSION=1;
+
 let db,profilePhoto='';
+
 const $=id=>document.getElementById(id);
+
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
 const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});};req.onsuccess=()=>{db=req.result;resolve();};req.onerror=()=>reject(req.error);});}
+
 function all(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+
 function add(x){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).add(x);t.oncomplete=resolve;t.onerror=()=>reject(t.error);});}
+
 function del(id){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(Number(id));t.oncomplete=resolve;t.onerror=()=>reject(t.error);});}
+
 function readFile(file){return new Promise((resolve,reject)=>{if(!file)return resolve('');const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});}
+
 function showTab(id){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('hidden',s.id!==id));if(id==='summary')renderSummary();if(id==='weight')renderWeight();}
+
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
 ['vDate','wDate','lDate'].forEach(id=>$(id).value=today());
+
 const DIAG_ITEMS=['初診料','再診料','診察料','血液検査','血液生化学検査','尿検査','便検査','レントゲン検査','超音波（エコー）検査','ウイルス検査','注射','点滴','処置','手術','麻酔','お薬・処方料','ワクチン接種','ノミ・ダニ予防','フィラリア予防','駆虫','入院費','入院中の処置・管理費','薬剤費','医療用品・材料費','爪切り・耳掃除','診断書・証明書','その他'];
+
 function addDetailRow(){const row=document.createElement('div');row.className='detail-row';const sel=document.createElement('select');sel.innerHTML='<option value="">項目を選択</option>'+DIAG_ITEMS.map(x=>'<option>'+esc(x)+'</option>').join('');const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='1';amount.placeholder='金額';amount.className='detail-amount';const custom=document.createElement('input');custom.placeholder='その他の内容';custom.style.display='none';custom.style.gridColumn='1 / -1';const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='この明細を削除';sel.addEventListener('change',()=>{custom.style.display=sel.value==='その他'?'block':'none';});remove.addEventListener('click',()=>{row.remove();if(!$('detailRows').children.length)addDetailRow();updateGross();});amount.addEventListener('input',updateGross);row.append(sel,amount,document.createElement('span'),remove,custom);$('detailRows').append(row);}
+
 function getDetails(){return [...$('detailRows').children].map(row=>{const s=row.querySelector('select'),a=row.querySelector('.detail-amount'),c=row.querySelector('input[placeholder="その他の内容"]');return {item:s.value==='その他'?(c.value.trim()||'その他'):s.value,amount:a.value===''?null:Number(a.value)};}).filter(x=>x.item||x.amount!==null);}
+
 function updateGross(){const rows=[...$('detailRows').children];if(!rows.length)return;const amounts=rows.map(r=>r.querySelector('.detail-amount').value);if(amounts.every(x=>x!=='')){const sum=amounts.reduce((a,b)=>a+Number(b),0);$('vGross').value=sum;$('vPaid').value=Math.max(0,sum-Number($('vInsurer').value||0));}}
+
 $('addDetail').addEventListener('click',addDetailRow);addDetailRow();
+
 $('vInsurer').addEventListener('input',()=>{if($('vGross').value!=='')$('vPaid').value=Math.max(0,Number($('vGross').value)-Number($('vInsurer').value||0));});$('vGross').addEventListener('input',()=>{if($('vGross').value!=='')$('vPaid').value=Math.max(0,Number($('vGross').value)-Number($('vInsurer').value||0));});
+
 function preview(input,img){input.addEventListener('change',async()=>{const f=input.files[0];if(!f){img.hidden=true;img.removeAttribute('src');return;}img.src=await readFile(f);img.hidden=false;});}
+
 preview($('vPhoto'),$('vPreview'));preview($('lPhoto'),$('lPreview'));preview($('pPhoto'),$('pPreview'));
+
 $('visitForm').addEventListener('submit',async e=>{e.preventDefault();try{const details=getDetails();if(!details.length||details.some(x=>!x.item||x.amount===null||!Number.isInteger(x.amount)||x.amount<0)){alert('診療項目を選び、すべての金額を0以上の整数で入力してください。');return;}const sum=details.reduce((s,x)=>s+x.amount,0),gross=$('vGross').value===''?sum:Number($('vGross').value),insurer=Number($('vInsurer').value||0),paid=$('vPaid').value===''?Math.max(0,gross-insurer):Number($('vPaid').value);if(!Number.isInteger(gross)||!Number.isInteger(insurer)||!Number.isInteger(paid)||gross<0||insurer<0||paid<0){alert('金額は0以上の整数で入力してください。');return;}if(insurer+paid!==gross&&!confirm('保険負担額と窓口支払額の合計が診療費総額と一致しません。この内容で保存しますか？'))return;if(sum!==gross&&!confirm('明細の合計と診療費総額が一致しません。この内容で保存しますか？'))return;await add({type:'visit',date:$('vDate').value,hospital:$('vHospital').value.trim(),details,gross,insurerPaid:insurer,paid,memo:$('vMemo').value,photo:await readFile($('vPhoto').files[0])});$('visitForm').reset();$('vDate').value=today();$('vInsurer').value='0';$('vPreview').hidden=true;$('detailRows').innerHTML='';addDetailRow();await refresh();alert('通院記録を保存しました。');}catch(err){console.error(err);alert('保存できませんでした。');}});
+
 $('weightForm').addEventListener('submit',async e=>{e.preventDefault();const kg=Number($('wKg').value);if(!Number.isFinite(kg)||kg<=0){alert('体重を正しく入力してください。');return;}await add({type:'weight',date:$('wDate').value,kg});$('wKg').value='';$('wDate').value=today();await refresh();});
+
 $('labForm').addEventListener('submit',async e=>{e.preventDefault();const photo=await readFile($('lPhoto').files[0]);if(!photo){alert('検査結果の画像を選択してください。');return;}await add({type:'lab',date:$('lDate').value,hospital:$('lHospital').value.trim(),photo,memo:$('lMemo').value});$('labForm').reset();$('lDate').value=today();$('lPreview').hidden=true;await refresh();alert('検査画像を保存しました。');});
+
 $('saveProfile').addEventListener('click',async()=>{if($('pPhoto').files[0])profilePhoto=await readFile($('pPhoto').files[0]);const data={name:$('pName').value,birthday:$('pBirthday').value,sex:$('pSex').value,memo:$('pMemo').value,photo:profilePhoto};localStorage.setItem('ohatsuProfile',JSON.stringify(data));renderProfile();alert('プロフィールを保存しました。');});
+
 function renderProfile(){try{const p=JSON.parse(localStorage.getItem('ohatsuProfile')||'{}');$('pName').value=p.name||'おはつ';$('pBirthday').value=p.birthday||'2026-07-22';$('pSex').value=p.sex||'男の子';$('pMemo').value=p.memo||'';profilePhoto=p.photo||'';if(profilePhoto){$('pPreview').src=profilePhoto;$('pPreview').hidden=false;$('homeCover').src=profilePhoto;$('homeCover').hidden=false;}else{$('pPreview').hidden=true;$('homeCover').hidden=true;}}catch(e){console.warn(e);}}
+
 window.removeRecord=async id=>{if(confirm('この記録を削除しますか？')){await del(id);await refresh();}};
+
 function renderVisits(vs){$('visitList').innerHTML=vs.length?[...vs].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital)}</strong><div>${(x.details||[]).map(d=>`<span class="pill">${esc(d.item)} ${yen(d.amount)}</span>`).join('')}</div><div>診療費 ${yen(x.gross)} ／ 保険負担 ${yen(x.insurerPaid)} ／ 窓口支払 ${yen(x.paid)}</div>${x.memo?`<small>${esc(x.memo)}</small>`:''}${x.photo?`<img src="${x.photo}" alt="領収書・明細書">`:''}<div class="actions"><button class="danger" onclick="removeRecord(${x.id})">この記録を削除</button></div></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';}
+
 function renderLabs(ls){$('labList').innerHTML=ls.length?[...ls].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital||'病院名未入力')}</strong>${x.memo?`<small>${esc(x.memo)}</small>`:''}<img src="${x.photo}" alt="血液検査結果"><button class="danger" onclick="removeRecord(${x.id})">この画像を削除</button></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';}
+
 function renderWeight(ws){const a=[...ws].sort((x,y)=>x.date.localeCompare(y.date));const c=$('weightChart'),ctx=c.getContext('2d'),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);if(!a.length){ctx.fillStyle='#6e8492';ctx.font='18px sans-serif';ctx.fillText('体重記録はまだありません',190,145);}else{const vals=a.map(x=>Number(x.kg)),min=Math.min(...vals)-.15,max=Math.max(...vals)+.15,left=48,right=W-20,top=20,bottom=H-38;ctx.strokeStyle='#dce8ef';ctx.lineWidth=1;for(let i=0;i<5;i++){const y=top+(bottom-top)*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#6e8492';ctx.font='12px sans-serif';ctx.fillText((max-(max-min)*i/4).toFixed(2),3,y+4);}const pts=a.map((x,i)=>({x:a.length===1?(left+right)/2:left+(right-left)*i/(a.length-1),y:bottom-(Number(x.kg)-min)/(max-min)*(bottom-top)}));ctx.strokeStyle='#4c91b8';ctx.lineWidth=3;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();pts.forEach((p,i)=>{ctx.fillStyle='#4c91b8';ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#294052';ctx.font='12px sans-serif';ctx.fillText(a[i].kg+'kg',p.x-18,p.y-10);ctx.fillStyle='#6e8492';ctx.fillText(a[i].date.slice(5),p.x-18,H-12);});}$('weightList').innerHTML=a.length?[...a].reverse().map(x=>`<div class="summary-line"><span>${esc(x.date)}</span><span>${Number(x.kg).toFixed(2)} kg</span></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';}
+
 function renderSummary(){all().then(records=>{const vs=records.filter(x=>x.type==='visit');const years=[...new Set(vs.map(x=>x.date.slice(0,4)))].sort().reverse();const sy=$('summaryYear'),old=sy.value;sy.innerHTML=(years.length?years:[String(new Date().getFullYear())]).map(y=>`<option value="${y}">${y}年</option>`).join('');if(years.includes(old))sy.value=old;const sm=$('summaryMonth'),month=sm.value;sm.innerHTML='<option value="all">年間合計</option>'+Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,'0')}">${i+1}月</option>`).join('');sm.value=month||'all';const filter=()=>{const y=sy.value,m=sm.value;const selected=vs.filter(x=>x.date.startsWith(y+'-')&&(m==='all'||x.date.slice(5,7)===m));const gross=selected.reduce((s,x)=>s+Number(x.gross||0),0),ins=selected.reduce((s,x)=>s+Number(x.insurerPaid||0),0),paid=selected.reduce((s,x)=>s+Number(x.paid||0),0);$('summaryTotals').innerHTML=`<div class="summary-line"><span>診療費総額</span><span>${yen(gross)}</span></div><div class="summary-line"><span>保険会社負担</span><span>${yen(ins)}</span></div><div class="summary-line"><span>窓口支払額</span><span>${yen(paid)}</span></div><p class="hint">対象：${y}年 ${m==='all'?'年間':Number(m)+'月'}</p>`;const hospitals={},items={};selected.forEach(x=>{hospitals[x.hospital||'病院名未入力']=(hospitals[x.hospital||'病院名未入力']||0)+Number(x.gross||0);(x.details||[]).forEach(d=>{items[d.item]=(items[d.item]||0)+Number(d.amount||0);});});$('hospitalSummary').innerHTML=Object.keys(hospitals).length?Object.entries(hospitals).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="summary-line"><span>${esc(k)}</span><span>${yen(v)}</span></div>`).join(''):'<div class="empty">該当する記録はありません。</div>';$('itemSummary').innerHTML=Object.keys(items).length?Object.entries(items).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="summary-line"><span>${esc(k)}</span><span>${yen(v)}</span></div>`).join(''):'<div class="empty">該当する明細はありません。</div>';};sy.onchange=filter;sm.onchange=filter;filter();}).catch(e=>console.error(e));}
+
 async function refresh(){const records=await all(),vs=records.filter(x=>x.type==='visit'),ls=records.filter(x=>x.type==='lab'),ws=records.filter(x=>x.type==='weight');$('visitCount').textContent=vs.length+'件';$('totalHome').textContent=yen(vs.reduce((s,x)=>s+Number(x.paid||0),0));renderVisits(vs);renderLabs(ls);renderWeight(ws);if(!$('summary').classList.contains('hidden'))renderSummary();}
+
 $('exportBtn').addEventListener('click',async()=>{try{const data={app:'おはつの健康手帳',version:1,exportedAt:new Date().toISOString(),records:await all(),profile:localStorage.getItem('ohatsuProfile')||'{}'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ohatsu-healthbook-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){alert('バックアップを書き出せませんでした。');}});
+
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.records))throw Error('形式が違います');for(const x of d.records){const copy={...x};delete copy.id;await add(copy);}if(d.profile)localStorage.setItem('ohatsuProfile',d.profile);renderProfile();await refresh();alert('バックアップを復元しました。現在の記録に追加されています。');}catch(err){console.error(err);alert('バックアップを読み込めませんでした。');}e.target.value='';});
+
 (async()=>{try{await openDB();renderProfile();await refresh();}catch(e){console.error(e);alert('保存機能を開始できませんでした。ブラウザを閉じずに、もう一度開いてください。');}})();
+
 </script>
+
 </body>
+
 </html>
