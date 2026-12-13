@@ -72,15 +72,17 @@ button.danger{border:1px solid #efc8cb;background:#fff7f7;color:var(--red);borde
 
 .profile-photo{width:100%;max-height:250px;object-fit:cover;border-radius:12px;margin-bottom:12px;image-orientation:from-image}
 
-.detail-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px 36px;gap:6px;align-items:center;margin:9px 0;padding:9px;background:#f7fafc;border:1px solid var(--line);border-radius:10px}
+.detail-row{display:grid;grid-template-columns:minmax(0,1fr) 78px 62px 42px 36px;gap:5px;align-items:center;margin:9px 0;padding:9px;background:#f7fafc;border:1px solid var(--line);border-radius:10px}
 
-.detail-row input,.detail-row select{padding:9px 7px;font-size:13px}
+.detail-row input,.detail-row select{padding:9px 5px;font-size:12px}
 
-.detail-row button{padding:9px 4px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px}
+.detail-row button{padding:9px 3px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px}
 
 .detail-row .calc-button{background:#eaf5fb;border-color:#c9e1ee;color:#286b91;font-weight:700}
 
 .detail-row .custom-detail{grid-column:1/-1}
+
+.detail-subtotal{grid-column:1/-1;text-align:right;font-size:12px;color:#42677c;font-weight:600}
 
 .item{border-top:1px solid var(--line);padding:12px 0;line-height:1.55;overflow-wrap:anywhere}
 
@@ -130,7 +132,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 .calc-actions button{flex:1}
 
-@media(max-width:420px){.detail-row{grid-template-columns:minmax(0,1fr) 76px 40px 32px;gap:4px;padding:7px}.detail-row input,.detail-row select{font-size:12px;padding:8px 5px}.detail-row button{font-size:12px;padding:8px 3px}.grid{gap:8px}}
+@media(max-width:420px){.detail-row{grid-template-columns:minmax(0,1fr) 65px 52px 38px 30px;gap:3px;padding:6px}.detail-row input,.detail-row select{font-size:11px;padding:8px 3px}.detail-row button{font-size:11px;padding:8px 2px}.grid{gap:8px}}
 
 </style>
 
@@ -218,19 +220,39 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 <button type="button" class="secondary" id="addDetail">＋ 明細を追加</button>
 
-<p class="hint">項目を選び、金額を入力してください。金額欄の横の電卓ボタンから計算できます。「その他」を選んだ場合は内容も入力できます。</p>
+<p class="hint">各明細は「単価 × 数量」で小計を計算します。金額欄の電卓ボタンも使えます。「その他」を選んだ場合は内容も入力できます。</p>
+
+</div>
+
+<div class="field">
+
+<label>消費税率</label>
+
+<select id="vTaxRate"><option value="10">10%</option><option value="8">8%</option><option value="0">税なし・過去の記録</option></select>
+
+<p class="hint">新しい記録は10%が初期設定です。領収書に税率の記載がある場合は、その税率を選んでください。</p>
+
+</div>
+
+<div class="card" style="background:#f7fafc;padding:12px;margin:12px 0">
+
+<div class="summary-line"><span>明細小計（税抜）</span><span id="vSubtotalDisplay">¥0</span></div>
+
+<div class="summary-line"><span>消費税</span><span id="vTaxDisplay">¥0</span></div>
+
+<div class="summary-line"><strong>税込診療費総額</strong><strong id="vGrossDisplay">¥0</strong></div>
 
 </div>
 
 <div class="grid">
 
-<div class="field"><label>診療費総額（円・保険適用前）</label><input id="vGross" type="number" min="0" step="1" placeholder="明細合計から自動計算"></div>
+<div class="field"><label>診療費総額（税込・自動計算）</label><input id="vGross" type="number" min="0" step="1" readonly></div>
 
 <div class="field"><label>保険会社負担額（円）</label><input id="vInsurer" type="number" min="0" step="1" value="0"></div>
 
 </div>
 
-<div class="field"><label>窓口支払額（円）</label><input id="vPaid" type="number" min="0" step="1" placeholder="総額－保険負担"></div>
+<div class="field"><label>窓口支払額（税込・自動計算）</label><input id="vPaid" type="number" min="0" step="1" readonly></div>
 
 <div class="field"><label>メモ</label><textarea id="vMemo" placeholder="診察内容・薬など"></textarea></div>
 
@@ -320,9 +342,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 
 </div>
 
-<div class="card"><h3>病院別</h3><div id="hospitalSummary"></div></div>
+<div class="card"><h3>病院別（税込）</h3><div id="hospitalSummary"></div></div>
 
-<div class="card"><h3>診療項目別</h3><div id="itemSummary"></div></div>
+<div class="card"><h3>診療項目別（明細小計）</h3><div id="itemSummary"></div></div>
 
 </section>
 
@@ -442,39 +464,97 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 const DIAG_ITEMS=['初診料','再診料','診察料','採血料','血液検査','血液生化学検査','尿検査','便検査','レントゲン検査','超音波（エコー）検査','ウイルス検査','注射','点滴','処置','手術','麻酔','お薬・処方料','ワクチン接種','ノミ・ダニ予防','フィラリア予防','駆虫','入院費','入院中の処置・管理費','薬剤費','医療用品・材料費','爪切り・耳掃除','診断書・証明書','その他'];
 
-function addDetailRow(detail=null){
+function addDetailRow(detail=null,legacy=false){
 
 const row=document.createElement('div');row.className='detail-row';
 
-const sel=document.createElement('select');sel.innerHTML='<option value="">項目を選択</option>'+DIAG_ITEMS.map(x=>'<option>'+esc(x)+'</option>').join('');
+const sel=document.createElement('select');sel.innerHTML='<option value="">項目</option>'+DIAG_ITEMS.map(x=>'<option>'+esc(x)+'</option>').join('');
 
-const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='1';amount.placeholder='金額';amount.className='detail-amount';amount.inputMode='numeric';amount.enterKeyHint='done';
+const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='1';amount.placeholder='単価';amount.className='detail-amount';amount.inputMode='numeric';amount.enterKeyHint='done';
+
+const quantity=document.createElement('input');quantity.type='number';quantity.min='1';quantity.step='1';quantity.value='1';quantity.placeholder='数量';quantity.className='detail-quantity';quantity.inputMode='numeric';
 
 const calc=document.createElement('button');calc.type='button';calc.className='calc-button';calc.textContent='電卓';calc.title='電卓を開く';calc.addEventListener('click',()=>openCalculator(amount));
 
-const custom=document.createElement('input');custom.placeholder='その他の内容';custom.className='custom-detail';custom.style.display='none';
-
 const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='この明細を削除';
 
-if(detail){const item=String(detail.item||'');if(DIAG_ITEMS.includes(item)){sel.value=item;}else if(item){sel.value='その他';custom.value=item;custom.style.display='block';}amount.value=detail.amount===null||detail.amount===undefined?'':detail.amount;}
+const custom=document.createElement('input');custom.placeholder='その他の内容';custom.className='custom-detail';custom.style.display='none';
 
-sel.addEventListener('change',()=>{custom.style.display=sel.value==='その他'?'block':'none';});
+const sub=document.createElement('div');sub.className='detail-subtotal';sub.textContent='小計：¥0';
 
-remove.addEventListener('click',()=>{row.remove();if(!$('detailRows').children.length)addDetailRow();updateGross();});
+if(detail){
 
-amount.addEventListener('input',updateGross);
+const item=String(detail.item||'');
 
-row.append(sel,amount,calc,remove,custom);$('detailRows').append(row);
+if(DIAG_ITEMS.includes(item)){sel.value=item;}else if(item){sel.value='その他';custom.value=item;custom.style.display='block';}
+
+const oldAmount=detail.unitPrice!==undefined?detail.unitPrice:detail.amount;
+
+amount.value=oldAmount===null||oldAmount===undefined?'':oldAmount;
+
+quantity.value=detail.quantity!==undefined?detail.quantity:1;
 
 }
 
-function getDetails(){return [...$('detailRows').children].map(row=>{const s=row.querySelector('select'),a=row.querySelector('.detail-amount'),c=row.querySelector('.custom-detail');return {item:s.value==='その他'?(c.value.trim()||'その他'):s.value,amount:a.value===''?null:Number(a.value)};}).filter(x=>x.item||x.amount!==null);}
+function updateRow(){const a=amount.value===''?null:Number(amount.value);const q=Number(quantity.value||0);const total=a===null||!Number.isInteger(a)||!Number.isInteger(q)||q<1?0:a*q;sub.textContent='小計：'+yen(total);updateTotals();}
 
-function updateGross(){const rows=[...$('detailRows').children];if(!rows.length)return;const amounts=rows.map(r=>r.querySelector('.detail-amount').value);if(amounts.every(x=>x!=='')){const sum=amounts.reduce((a,b)=>a+Number(b),0);$('vGross').value=sum;$('vPaid').value=Math.max(0,sum-Number($('vInsurer').value||0));}}
+sel.addEventListener('change',()=>{custom.style.display=sel.value==='その他'?'block':'none';});
+
+amount.addEventListener('input',updateRow);quantity.addEventListener('input',updateRow);
+
+remove.addEventListener('click',()=>{row.remove();if(!$('detailRows').children.length)addDetailRow();updateTotals();});
+
+row.append(sel,amount,quantity,calc,remove,custom,sub);$('detailRows').append(row);updateRow();
+
+}
+
+function getDetails(){
+
+return [...$('detailRows').children].map(row=>{
+
+const s=row.querySelector('select'),a=row.querySelector('.detail-amount'),q=row.querySelector('.detail-quantity'),c=row.querySelector('.custom-detail');
+
+const unit=a.value===''?null:Number(a.value),quantity=Number(q.value||0);
+
+return {item:s.value==='その他'?(c.value.trim()||'その他'):s.value,unitPrice:unit,quantity,amount:unit===null?null:unit*quantity};
+
+}).filter(x=>x.item||x.amount!==null);
+
+}
+
+function updateTotals(){
+
+const rows=[...$('detailRows').children];
+
+let subtotal=0,valid=rows.length>0;
+
+for(const row of rows){
+
+const a=row.querySelector('.detail-amount').value,q=row.querySelector('.detail-quantity').value;
+
+if(a===''||q===''||!Number.isInteger(Number(a))||Number(a)<0||!Number.isInteger(Number(q))||Number(q)<1){valid=false;continue;}
+
+subtotal+=Number(a)*Number(q);
+
+}
+
+const rate=Number($('vTaxRate').value||0),tax=valid?Math.round(subtotal*rate/100):0,gross=valid?subtotal+tax:0;
+
+$('vSubtotalDisplay').textContent=yen(valid?subtotal:0);
+
+$('vTaxDisplay').textContent=yen(tax);
+
+$('vGrossDisplay').textContent=yen(gross);
+
+$('vGross').value=valid?gross:'';
+
+$('vPaid').value=valid?Math.max(0,gross-Number($('vInsurer').value||0)):'';
+
+}
 
 function resetVisitForm(){
 
-editingVisitId=null;editingVisitRecord=null;$('visitForm').reset();$('vDate').value=today();$('vInsurer').value='0';$('vPreview').hidden=true;$('vPreview').removeAttribute('src');$('vPhoto').value='';$('detailRows').innerHTML='';addDetailRow();$('visitFormTitle').textContent='通院・医療費を登録';$('visitSaveButton').textContent='通院記録を保存';$('cancelVisitEdit').hidden=true;
+editingVisitId=null;editingVisitRecord=null;$('visitForm').reset();$('vDate').value=today();$('vInsurer').value='0';$('vTaxRate').value='10';$('vPreview').hidden=true;$('vPreview').removeAttribute('src');$('vPhoto').value='';$('detailRows').innerHTML='';addDetailRow();$('visitFormTitle').textContent='通院・医療費を登録';$('visitSaveButton').textContent='通院記録を保存';$('cancelVisitEdit').hidden=true;updateTotals();
 
 }
 
@@ -482,11 +562,11 @@ $('addDetail').addEventListener('click',()=>addDetailRow());
 
 $('cancelVisitEdit').addEventListener('click',()=>{if(confirm('編集をキャンセルしますか？入力中の変更は保存されません。'))resetVisitForm();});
 
-addDetailRow();
+$('vTaxRate').addEventListener('change',updateTotals);
 
-$('vInsurer').addEventListener('input',()=>{if($('vGross').value!=='')$('vPaid').value=Math.max(0,Number($('vGross').value)-Number($('vInsurer').value||0));});
+$('vInsurer').addEventListener('input',updateTotals);
 
-$('vGross').addEventListener('input',()=>{if($('vGross').value!=='')$('vPaid').value=Math.max(0,Number($('vGross').value)-Number($('vInsurer').value||0));});
+addDetailRow();updateTotals();
 
 $('visitForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.stopPropagation();}},true);
 
@@ -538,11 +618,31 @@ $('vDate').value=record.date||today();
 
 const hospital=$('vHospital');if(record.hospital&&!Array.from(hospital.options).some(o=>o.value===record.hospital)){const option=document.createElement('option');option.value=record.hospital;option.textContent=record.hospital;hospital.append(option);}hospital.value=record.hospital||'';
 
-$('vGross').value=record.gross??'';$('vInsurer').value=record.insurerPaid??0;$('vPaid').value=record.paid??'';$('vMemo').value=record.memo||'';
+$('vInsurer').value=record.insurerPaid??0;
+
+$('vMemo').value=record.memo||'';
 
 $('vPhoto').value='';if(record.photo){$('vPreview').src=record.photo;$('vPreview').hidden=false;}else{$('vPreview').removeAttribute('src');$('vPreview').hidden=true;}
 
-$('detailRows').innerHTML='';const details=Array.isArray(record.details)?record.details:[];if(details.length)details.forEach(d=>addDetailRow(d));else addDetailRow();
+$('detailRows').innerHTML='';
+
+const details=Array.isArray(record.details)?record.details:[];
+
+const isLegacy=details.some(d=>d.unitPrice===undefined||d.quantity===undefined);
+
+if(details.length)details.forEach(d=>addDetailRow(d));else addDetailRow();
+
+$('vTaxRate').value=record.taxRate!==undefined?String(record.taxRate):(isLegacy?'0':'10');
+
+updateTotals();
+
+if(record.gross!==undefined&&record.gross!==null&&Number($('vGross').value)!==Number(record.gross)){
+
+$('vGross').value=record.gross;
+
+$('vPaid').value=record.paid??Math.max(0,Number(record.gross)-Number(record.insurerPaid||0));
+
+}
 
 $('visitFormTitle').textContent='通院記録を編集';$('visitSaveButton').textContent='修正内容を保存';$('cancelVisitEdit').hidden=false;showTab('visits');$('visitFormTitle').scrollIntoView({behavior:'smooth',block:'start'});
 
@@ -568,19 +668,19 @@ try{
 
 const details=getDetails();
 
-if(!details.length||details.some(x=>!x.item||x.amount===null||!Number.isInteger(x.amount)||x.amount<0)){alert('診療項目を選び、すべての金額を0以上の整数で入力してください。');return;}
+if(!details.length||details.some(x=>!x.item||x.unitPrice===null||!Number.isInteger(x.unitPrice)||x.unitPrice<0||!Number.isInteger(x.quantity)||x.quantity<1)){alert('診療項目・単価・数量を正しく入力してください。');return;}
 
-const sum=details.reduce((s,x)=>s+x.amount,0);const gross=$('vGross').value===''?sum:Number($('vGross').value);const insurer=Number($('vInsurer').value||0);const paid=$('vPaid').value===''?Math.max(0,gross-insurer):Number($('vPaid').value);
+const subtotal=details.reduce((s,x)=>s+x.amount,0);
 
-if(!Number.isInteger(gross)||!Number.isInteger(insurer)||!Number.isInteger(paid)||gross<0||insurer<0||paid<0){alert('金額は0以上の整数で入力してください。');return;}
+const taxRate=Number($('vTaxRate').value),taxAmount=Math.round(subtotal*taxRate/100),gross=subtotal+taxAmount;
 
-if(insurer+paid!==gross&&!confirm('保険負担額と窓口支払額の合計が診療費総額と一致しません。この内容で保存しますか？'))return;
+const insurer=Number($('vInsurer').value||0),paid=gross-insurer;
 
-if(sum!==gross&&!confirm('明細の合計と診療費総額が一致しません。この内容で保存しますか？'))return;
+if(!Number.isInteger(insurer)||insurer<0||insurer>gross){alert('保険会社負担額を確認してください。診療費総額を超える金額は入力できません。');return;}
 
 const wasEditing=editingVisitId!==null;const photoFile=$('vPhoto').files[0];const photo=photoFile?await readFile(photoFile):(wasEditing&&editingVisitRecord?editingVisitRecord.photo||'':'');
 
-const record={type:'visit',date:$('vDate').value,hospital:$('vHospital').value,details,gross,insurerPaid:insurer,paid,memo:$('vMemo').value,photo};
+const record={type:'visit',date:$('vDate').value,hospital:$('vHospital').value,details,subtotal,taxRate,taxAmount,gross,insurerPaid:insurer,paid,memo:$('vMemo').value,photo};
 
 if(wasEditing){record.id=editingVisitId;await put(record);}else{await add(record);}
 
@@ -614,7 +714,7 @@ try{const p=JSON.parse(localStorage.getItem('ohatsuProfile')||'{}');$('pName').v
 
 function renderVisits(vs){
 
-$('visitList').innerHTML=vs.length?[...vs].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital)}</strong><div>${(x.details||[]).map(d=>`<span class="pill">${esc(d.item)} ${yen(d.amount)}</span>`).join('')}</div><div>診療費 ${yen(x.gross)} ／ 保険負担 ${yen(x.insurerPaid)} ／ 窓口支払 ${yen(x.paid)}</div>${x.memo?`<small>${esc(x.memo)}</small>`:''}${x.photo?`<img src="${x.photo}" alt="領収書・明細書">`:''}<div class="actions"><button class="secondary" onclick="editVisit(${x.id})">この記録を編集</button><button class="danger" onclick="removeRecord(${x.id})">この記録を削除</button></div></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';
+$('visitList').innerHTML=vs.length?[...vs].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><strong>${esc(x.date)} · ${esc(x.hospital)}</strong><div>${(x.details||[]).map(d=>{const q=d.quantity??1,unit=d.unitPrice??d.amount??0;return `<span class="pill">${esc(d.item)} ${yen(unit)} × ${q} = ${yen(d.amount??unit)}</span>`;}).join('')}</div><div>明細小計 ${yen(x.subtotal??(x.details||[]).reduce((s,d)=>s+Number(d.amount||0),0))} ／ 消費税 ${yen(x.taxAmount||0)}（${x.taxRate??'旧記録'}）</div><div>診療費 ${yen(x.gross)} ／ 保険負担 ${yen(x.insurerPaid)} ／ 窓口支払 ${yen(x.paid)}</div>${x.memo?`<small>${esc(x.memo)}</small>`:''}${x.photo?`<img src="${x.photo}" alt="領収書・明細書">`:''}<div class="actions"><button class="secondary" onclick="editVisit(${x.id})">この記録を編集</button><button class="danger" onclick="removeRecord(${x.id})">この記録を削除</button></div></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';
 
 }
 
@@ -630,7 +730,7 @@ const a=[...ws].sort((x,y)=>x.date.localeCompare(y.date));const c=$('weightChart
 
 if(!a.length){ctx.fillStyle='#6e8492';ctx.font='18px sans-serif';ctx.fillText('体重記録はまだありません',190,145);}else{
 
-const vals=a.map(x=>Number(x.kg));let min=Math.min(...vals)-.15,max=Math.max(...vals)+.15;if(max===min){max=min+.3;}
+const vals=a.map(x=>Number(x.kg));let min=Math.min(...vals)-.15,max=Math.max(...vals)+.15;if(max===min)max=min+.3;
 
 const left=48,right=W-20,top=20,bottom=H-38;ctx.strokeStyle='#dce8ef';ctx.lineWidth=1;
 
@@ -656,17 +756,33 @@ sy.innerHTML=(years.length?years:[String(new Date().getFullYear())]).map(y=>`<op
 
 const sm=$('summaryMonth'),month=sm.value;sm.innerHTML='<option value="all">年間合計</option>'+Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,'0')}">${i+1}月</option>`).join('');sm.value=month||'all';
 
-const filter=()=>{const y=sy.value,m=sm.value;const selected=vs.filter(x=>x.date.startsWith(y+'-')&&(m==='all'||x.date.slice(5,7)===m));const gross=selected.reduce((s,x)=>s+Number(x.gross||0),0),ins=selected.reduce((s,x)=>s+Number(x.insurerPaid||0),0),paid=selected.reduce((s,x)=>s+Number(x.paid||0),0);
+const filter=()=>{
 
-$('summaryTotals').innerHTML=`<div class="summary-line"><span>診療費総額</span><span>${yen(gross)}</span></div><div class="summary-line"><span>保険会社負担</span><span>${yen(ins)}</span></div><div class="summary-line"><span>窓口支払額</span><span>${yen(paid)}</span></div><p class="hint">対象：${y}年 ${m==='all'?'年間':Number(m)+'月'}</p>`;
+const y=sy.value,m=sm.value;const selected=vs.filter(x=>x.date.startsWith(y+'-')&&(m==='all'||x.date.slice(5,7)===m));
 
-const hospitals={},items={};selected.forEach(x=>{hospitals[x.hospital||'病院名未入力']=(hospitals[x.hospital||'病院名未入力']||0)+Number(x.gross||0);(x.details||[]).forEach(d=>{items[d.item]=(items[d.item]||0)+Number(d.amount||0);});});
+const gross=selected.reduce((s,x)=>s+Number(x.gross||0),0),ins=selected.reduce((s,x)=>s+Number(x.insurerPaid||0),0),paid=selected.reduce((s,x)=>s+Number(x.paid||0),0),tax=selected.reduce((s,x)=>s+Number(x.taxAmount||0),0);
+
+$('summaryTotals').innerHTML=`<div class="summary-line"><span>税込診療費総額</span><span>${yen(gross)}</span></div><div class="summary-line"><span>消費税</span><span>${yen(tax)}</span></div><div class="summary-line"><span>保険会社負担</span><span>${yen(ins)}</span></div><div class="summary-line"><strong>窓口支払額</strong><strong>${yen(paid)}</strong></div><p class="hint">対象：${y}年 ${m==='all'?'年間':Number(m)+'月'}</p>`;
+
+const hospitals={},items={};
+
+selected.forEach(x=>{
+
+const base=Number(x.subtotal??(x.details||[]).reduce((s,d)=>s+Number(d.amount||0),0));
+
+hospitals[x.hospital||'病院名未入力']=(hospitals[x.hospital||'病院名未入力']||0)+Number(x.gross??base);
+
+(x.details||[]).forEach(d=>{items[d.item]=(items[d.item]||0)+Number(d.amount??d.unitPrice??0);});
+
+});
 
 $('hospitalSummary').innerHTML=Object.keys(hospitals).length?Object.entries(hospitals).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="summary-line"><span>${esc(k)}</span><span>${yen(v)}</span></div>`).join(''):'<div class="empty">該当する記録はありません。</div>';
 
 $('itemSummary').innerHTML=Object.keys(items).length?Object.entries(items).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="summary-line"><span>${esc(k)}</span><span>${yen(v)}</span></div>`).join(''):'<div class="empty">該当する明細はありません。</div>';
 
-};sy.onchange=filter;sm.onchange=filter;filter();
+};
+
+sy.onchange=filter;sm.onchange=filter;filter();
 
 }).catch(e=>console.error(e));
 
@@ -674,13 +790,15 @@ $('itemSummary').innerHTML=Object.keys(items).length?Object.entries(items).sort(
 
 async function refresh(){
 
-const records=await all(),vs=records.filter(x=>x.type==='visit'),ls=records.filter(x=>x.type==='lab'),ws=records.filter(x=>x.type==='weight');$('visitCount').textContent=vs.length+'件';$('totalHome').textContent=yen(vs.reduce((s,x)=>s+Number(x.paid||0),0));renderVisits(vs);renderLabs(ls);renderWeight(ws);if(!$('summary').classList.contains('hidden'))renderSummary();
+const records=await all(),vs=records.filter(x=>x.type==='visit'),ls=records.filter(x=>x.type==='lab'),ws=records.filter(x=>x.type==='weight');
+
+$('visitCount').textContent=vs.length+'件';$('totalHome').textContent=yen(vs.reduce((s,x)=>s+Number(x.paid||0),0));renderVisits(vs);renderLabs(ls);renderWeight(ws);if(!$('summary').classList.contains('hidden'))renderSummary();
 
 }
 
 $('exportBtn').addEventListener('click',async()=>{
 
-try{const data={app:'おはつの健康手帳',version:1,exportedAt:new Date().toISOString(),records:await all(),profile:localStorage.getItem('ohatsuProfile')||'{}'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ohatsu-healthbook-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){alert('バックアップを書き出せませんでした。');}
+try{const data={app:'おはつの健康手帳',version:2,exportedAt:new Date().toISOString(),records:await all(),profile:localStorage.getItem('ohatsuProfile')||'{}'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ohatsu-healthbook-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){alert('バックアップを書き出せませんでした。');}
 
 });
 
